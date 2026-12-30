@@ -10,3 +10,6 @@ so `%b` and `%h` lose their leading zeros and `%4s` is left-justified too: `05` 
 - `t_display_left.v` is the example of the report. With an installed Verilator: `verilator --binary t_display_left.v && obj_dir/Vt_display_left`. Icarus
   Verilog prints the expected line.
 - `change.diff` switches the minus off at the start of each column, as the library already does with the width.
+
+Repaired in the project on 30 December 2026 with the same line
+([commit e4a8937](https://github.com/verilator/verilator/commit/e4a89373ff1037ab77f79d983a684b050eca6863)). The test here uses the version before it.

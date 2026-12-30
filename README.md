@@ -28,7 +28,12 @@ It takes about five minutes, installs nothing and works in a temporary folder. `
 | [OpenROAD-flow-scripts 5065](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/issues/5065) | AutoTuner of the chip design flow: the upper end of a range is never tried, and two searches stop | [12 of 15 ranges wrong](tests/openroad-flow-scripts-5065) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/The-OpenROAD-Project/OpenROAD-flow-scripts/5065?label=report) |
 | [Verilator 9737](https://github.com/verilator/verilator/issues/9737) | Simulator, `$display`: a left-justified column changes all columns after it | [3 of 4 columns wrong](tests/verilator-9737) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/verilator/verilator/9737?label=report) |
 
-Other developers have confirmed two of the errors. For wb2axip, another user of the library found
+Two of the errors have been confirmed by the maintainers themselves. Verilator was
+[repaired](https://github.com/verilator/verilator/commit/e4a89373ff1037ab77f79d983a684b050eca6863) three hours after the report, with the line proposed
+there. The maintainer of NEORV32 [agrees](https://github.com/stnolting/neorv32/issues/1741#issuecomment-8227651870)
+and has asked for a pull request.
+
+Other developers have confirmed two more. For wb2axip, another user of the library found
 [the same cause and the same line](https://github.com/ZipCPU/wb2axip/issues/88) independently. For LiteX, another developer opened
 [a pull request with the repair](https://github.com/enjoy-digital/litex/pull/2883). The maintainer of open-logic asked for a pull request with a test,
 and [it is open](https://github.com/open-logic/open-logic/pull/445).
