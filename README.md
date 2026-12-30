@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/jaberfooladi/rtl-bug-tests/actions/workflows/tests.yml/badge.svg)](https://github.com/jaberfooladi/rtl-bug-tests/actions/workflows/tests.yml)
 
-Each folder in `tests/` belongs to one report that I sent to an open project: eight hardware designs and one tool. It holds a small test that shows
+Each folder in `tests/` belongs to one report that I sent to an open project: nine hardware designs and one tool. It holds a small test that shows
 the error and the change that I proposed. One command fetches the projects from GitHub at the commit of the report, runs every test, makes the change
 and runs it again:
 
@@ -24,6 +24,7 @@ It takes about five minutes, installs nothing and works in a temporary folder. `
 | [UberDDR3 52](https://github.com/AngeloJacobo/UberDDR3/issues/52) | DDR3 controller: after one cancelled request, every later read returns the word of the read before it | [4608 of 4608 reads wrong](tests/uberddr3-52) | 4, which the test bench spoils on purpose | ![state of the report](https://img.shields.io/github/issues/detail/state/AngeloJacobo/UberDDR3/52?label=report) |
 | [obi 54](https://github.com/pulp-platform/obi/issues/54) | Atomics on the OBI bus: a store-conditional succeeds although another hart has written a byte of the word | [4 of 7 stores lost](tests/obi-54) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/pulp-platform/obi/54?label=report) |
 | [rggen-verilog-rtl 11](https://github.com/rggen/rggen-verilog-rtl/issues/11) | Register generator: the error status of an external register does not reach the bus | [0 of 4 errors arrive](tests/rggen-verilog-rtl-11) | 4 of 4 | ![state of the report](https://img.shields.io/github/issues/detail/state/rggen/rggen-verilog-rtl/11?label=report) |
+| [taxi 68](https://github.com/fpganinja/taxi/issues/68) | APB interconnects: a peripheral that holds PREADY high never gets its access phase, so writes are lost without an error | [16 of 32 writes lost](tests/taxi-68) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/fpganinja/taxi/68?label=report) |
 | [OpenROAD-flow-scripts 5065](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/issues/5065) | AutoTuner of the chip design flow: the upper end of a range is never tried, and two searches stop | [12 of 15 ranges wrong](tests/openroad-flow-scripts-5065) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/The-OpenROAD-Project/OpenROAD-flow-scripts/5065?label=report) |
 
 Other developers have confirmed two of the errors. For wb2axip, another user of the library found
@@ -38,12 +39,13 @@ and [it is open](https://github.com/open-logic/open-logic/pull/445).
 | Tool | Tests |
 |---|---|
 | [Icarus Verilog](https://github.com/steveicarus/iverilog) | wb2axip, UberDDR3, rggen-verilog-rtl |
-| [Verilator](https://github.com/verilator/verilator), 5.020 or newer | obi, x-heep |
+| [Verilator](https://github.com/verilator/verilator), 5.020 or newer | obi, x-heep; taxi needs 5.032 or newer |
 | [GHDL](https://github.com/ghdl/ghdl) | neorv32, open-logic |
 | Python 3 | LiteX; with the packages of `requirements.txt` also open-logic and OpenROAD-flow-scripts |
 
-On Ubuntu 24.04, `apt install git iverilog verilator ghdl python3-venv` is enough. The [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) has all three simulators in
-one download for Linux and macOS. The Python packages:
+On Ubuntu 24.04, `apt install git iverilog verilator ghdl python3-venv` is enough for all tests but taxi. The
+[OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) has all three simulators in one download for Linux and macOS, new enough for every test.
+The Python packages:
 
 ```sh
 python3 -m venv venv && . venv/bin/activate && pip install -r requirements.txt

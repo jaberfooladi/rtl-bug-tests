@@ -26,10 +26,13 @@ fetch() {
   again git -C "$folder" fetch -q --depth 1 $filter origin "$commit" && again git -C "$folder" checkout -q FETCH_HEAD
 }
 
-# What the test needs and this computer does not have: programs ($tools) and Python modules ($modules).
+# What the test needs and this computer does not have: programs ($tools), a certain version of Verilator ($verilator) and Python modules ($modules).
 missing() {
   local t
   for t in git $tools; do command -v "$t" > /dev/null || printf ', %s' "$t"; done
+  if [ -n "$verilator" ] && t=$(verilator --version 2> /dev/null | cut -d' ' -f2) && [ -n "$t" ]; then
+    awk -v have="$t" -v need="$verilator" 'BEGIN {exit !(have + 0 >= need + 0)}' || printf ', Verilator %s or newer (here is %s)' "$verilator" "$t"
+  fi
   for t in $modules; do python3 -c "import $t" 2> /dev/null || printf ', %s' "the Python package $t"; done
 }
 
@@ -46,7 +49,7 @@ run_once() {      # folder, what this is, expected result
 
 test_one() {      # name; 0 as expected, 1 not, 2 left out
   local name=$1 dir=$here/tests/$1 bad=0 m
-  local project commit report tools modules= paths= result before after      # set by test.sh
+  local project commit report tools verilator= modules= paths= result before after      # set by test.sh
   echo; [ -f "$dir/test.sh" ] || { echo "$name: there is no such folder in tests/"; return 1; }
   prepare() { :; }      # a test may replace this to fetch more sources
   . "$dir/test.sh"

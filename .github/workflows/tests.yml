@@ -19,12 +19,19 @@ jobs:
           - {test: uberddr3-52, apt: iverilog}
           - {test: obi-54, apt: verilator}
           - {test: rggen-verilog-rtl-11, apt: iverilog}
+          - {test: taxi-68, suite: '2026-12-29'}
           - {test: openroad-flow-scripts-5065, pip: requirements.txt}
     steps:
       - uses: actions/checkout@v7
       - name: Install the simulator
         if: matrix.apt
         run: sudo apt-get update && sudo apt-get install -y ${{ matrix.apt }}
+      - name: Install the OSS CAD Suite, whose Verilator is newer than the one of Ubuntu
+        if: matrix.suite
+        uses: YosysHQ/setup-oss-cad-suite@v4
+        with:
+          version: ${{ matrix.suite }}
+          github-token: ${{ github.token }}
       - name: Install the Python packages
         if: matrix.pip
         run: python3 -m venv ~/venv && ~/venv/bin/pip install -r ${{ matrix.pip }} && echo ~/venv/bin >> "$GITHUB_PATH"
