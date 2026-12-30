@@ -1,0 +1,162 @@
+--- a/litex/soc/interconnect/axi/axi_full.py
++++ b/litex/soc/interconnect/axi/axi_full.py
+@@ -774,8 +774,6 @@
+         # (len <= 15 per spec) can only overflow for ratio > 16, which is not supported.
+         max_fast_len = (256 >> log2_int(ratio)) - 1
+ 
+-        aw_narrow_pending = Signal()
+-
+         is_aw_narrow = (axi_from.aw.len == 0) & (axi_from.aw.size <= narrow_size_log2)
+         is_aw_slow = ((axi_from.aw.burst == BURST_FIXED) & (axi_from.aw.len != 0)) | \
+                      (axi_from.aw.len > max_fast_len)
+@@ -788,6 +786,19 @@
+         aw_drained   = aw_counter.empty
+         aw_available = ~aw_counter.full
+ 
++        # Write datas belong to the oldest command with incomplete datas and can come before, with or
++        # after it. Their path (StrideConverter or narrow) is only known with this command: only take
++        # them once it is accepted (w_pending > 0) or presented on the fast path (w_pending = 0). Datas
++        # completed before their command is accepted (w_pending = -1) block the next ones.
++        aw_fast   = Signal()
++        w_pending = Signal((10, True))
++        w_allowed = Signal()
++        self.sync += w_pending.eq(w_pending +
++            (axi_from.aw.valid & axi_from.aw.ready) -
++            (axi_from.w.valid  & axi_from.w.ready & axi_from.w.last)
++        )
++        self.comb += w_allowed.eq((w_pending > 0) | ((w_pending == 0) & aw_fast))
++
+         aw_fsm = FSM(reset_state="IDLE")
+         self.aw_fsm = aw_fsm
+ 
+@@ -795,7 +806,6 @@
+             If(narrow_aw_active,
+                 axi_from.aw.ready.eq(0),
+             ).Elif(is_aw_narrow,
+-                aw_narrow_pending.eq(axi_from.aw.valid & aw_drained),
+                 axi_to.aw.valid.eq(axi_from.aw.valid & aw_drained),
+                 axi_to.aw.addr.eq(axi_from.aw.addr),
+                 axi_to.aw.len.eq(0),
+@@ -819,6 +829,7 @@
+                 # always runs full-width beats: each wide beat maps to exactly ratio narrow beats
+                 # (sub-width transfers are handled through the byte strobes; passing a sub-width
+                 # size through with a ratio-multiplied len generated mismatched narrow addresses).
++                aw_fast.eq(axi_from.aw.valid & aw_available),
+                 axi_to.aw.valid.eq(axi_from.aw.valid & aw_available),
+                 axi_to.aw.addr.eq(axi_from.aw.addr),
+                 axi_to.aw.addr[:wide_size_log2].eq(0),
+@@ -928,27 +939,27 @@
+             narrow_w_strb.eq(0),
+             Case(cap_aw_lane, narrow_w_cases),
+ 
+-            w_converter.sink.valid.eq(axi_from.w.valid & ~narrow_aw_active & ~aw_narrow_pending),
++            w_converter.sink.valid.eq(axi_from.w.valid & ~narrow_aw_active & w_allowed),
+             w_converter.sink.data.eq(axi_from.w.data),
+             w_converter.sink.strb.eq(axi_from.w.strb),
+             w_converter.sink.last.eq(axi_from.w.last),
+ 
+             If(narrow_aw_active,
+-                axi_to.w.valid.eq(axi_from.w.valid),
++                axi_to.w.valid.eq(axi_from.w.valid & w_allowed),
+                 axi_to.w.data.eq(narrow_w_data),
+                 axi_to.w.strb.eq(narrow_w_strb),
+                 axi_to.w.last.eq(axi_from.w.last),
+                 axi_to.w.id.eq(axi_from.w.id),
+                 axi_to.w.dest.eq(axi_from.w.dest),
+                 axi_to.w.user.eq(axi_from.w.user),
+-                axi_from.w.ready.eq(axi_to.w.ready),
++                axi_from.w.ready.eq(axi_to.w.ready & w_allowed),
+                 w_converter.source.ready.eq(0),
+             ).Else(
+                 axi_to.w.valid.eq(w_converter.source.valid),
+                 axi_to.w.data.eq(w_converter.source.data),
+                 axi_to.w.strb.eq(w_converter.source.strb),
+                 w_converter.source.ready.eq(axi_to.w.ready),
+-                axi_from.w.ready.eq(Mux(aw_narrow_pending, 0, w_converter.sink.ready)),
++                axi_from.w.ready.eq(w_converter.sink.ready & w_allowed),
+                 axi_to.w.id.eq(axi_from.w.id),
+                 axi_to.w.dest.eq(axi_from.w.dest),
+                 axi_to.w.user.eq(axi_from.w.user),
+--- a/test/interconnect/test_axi.py
++++ b/test/interconnect/test_axi.py
+@@ -1224,6 +1224,80 @@
+             0x3333000000000000,
+         ])
+ 
++    def test_axi_down_converter_early_write_datas(self):
++        # Write datas can come before or with their command, also while the previous write still waits
++        # for its response: they must wait for their command and not take the path of another write.
++        writes = {
++            "low"  : (0x100, 2, 0x1111111122222222, 0x0f, [(0x22222222, 0xf, 1)]),
++            "high" : (0x104, 2, 0x3333333344444444, 0xf0, [(0x33333333, 0xf, 1)]),
++            "full" : (0x108, 3, 0x5555555566666666, 0xff, [(0x66666666, 0xf, 0), (0x55555555, 0xf, 1)]),
++        }
++
++        def run(names, aw_delay):
++            aw_log, w_log, b_log = [], [], []
++
++            @passive
++            def monitor(dut):
++                wide, narrow = dut.axi_wide, dut.axi_narrow
++                while True:
++                    if (yield narrow.aw.valid) and (yield narrow.aw.ready):
++                        aw_log.append((yield narrow.aw.addr))
++                    if (yield narrow.w.valid) and (yield narrow.w.ready):
++                        w_log.append(((yield narrow.w.data), (yield narrow.w.strb), (yield narrow.w.last)))
++                    if (yield wide.b.valid) and (yield wide.b.ready):
++                        b_log.append((yield wide.b.resp))
++                    yield
++
++            @passive
++            def b_responder(dut):
++                # Commands and datas are accepted independently, the response comes some cycles later.
++                narrow = dut.axi_narrow
++                yield narrow.aw.ready.eq(1)
++                yield narrow.w.ready.eq(1)
++                for n in range(1, len(names) + 1):
++                    while min(len(aw_log), sum(last for _, _, last in w_log)) < n:
++                        yield
++                    for _ in range(4):
++                        yield
++                    yield narrow.b.valid.eq(1)
++                    yield
++                    while (yield narrow.b.ready) == 0:
++                        yield
++                    yield narrow.b.valid.eq(0)
++                while True:
++                    yield
++
++            def aw_gen(dut):
++                yield dut.axi_wide.b.ready.eq(1)
++                for _ in range(aw_delay):
++                    yield
++                for name in names:
++                    addr, size, _, _, _ = writes[name]
++                    yield from axi_aw_send(dut.axi_wide, addr, size=size)
++
++            def w_gen(dut):
++                for name in names:
++                    _, _, data, strb, _ = writes[name]
++                    yield from axi_w_send(dut.axi_wide, data, last=True, strb=strb)
++                for _ in range(64):
++                    yield
++
++            dut = self._DownConvRawDUT()
++            run_simulation(dut, [aw_gen(dut), w_gen(dut), monitor(dut), b_responder(dut)])
++            return aw_log, w_log, b_log
++
++        for names, aw_delay in [
++            (("low",),         1), # No other write pending.
++            (("low",  "high"), 0),
++            (("full", "high"), 0),
++            (("low",  "full"), 0),
++        ]:
++            with self.subTest(names=names, aw_delay=aw_delay):
++                aw_log, w_log, b_log = run(names, aw_delay)
++                self.assertEqual(aw_log, [writes[name][0] for name in names])
++                self.assertEqual(w_log,  [beat for name in names for beat in writes[name][4]])
++                self.assertEqual(b_log,  [RESP_OKAY]*len(names))
++
+     def test_axi_down_converter_request_limit(self):
+         accepted = {"aw": 0, "ar": 0}
+ 

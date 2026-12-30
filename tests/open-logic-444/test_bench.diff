@@ -1,0 +1,19 @@
+--- a/test/intf/olo_intf_spi_slave/olo_intf_spi_slave_tb.vhd
++++ b/test/intf/olo_intf_spi_slave/olo_intf_spi_slave_tb.vhd
+@@ -209,6 +209,7 @@ begin
+ 
+             -- *** Simple Transaction ***
+             if run("SimpleTransactions") then
++                set_stop_level(failure); -- go on after the first failed check
+ 
+                 -- Do two transactions
+                 for i in 0 to 1 loop
+@@ -217,7 +218,7 @@ begin
+                     Miso16_v := toUslv(16#5678#+i, 16);
+ 
+                     -- Start Transaction
+-                    spi_master_push_transaction (net, Master_c, TransWidth_g, Mosi16_v(D'Range), Miso16_v(D'Range), msg => "SimpleTransaction");
++                    spi_master_push_transaction (net, Master_c, TransWidth_g, Mosi16_v(D'Range), Miso16_v(D'Range), csn_first => true, msg => "SimpleTransaction");
+ 
+                     -- Expect RX Data
+                     expectRx(Mosi16_v(D'Range));

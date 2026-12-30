@@ -1,0 +1,11 @@
+--- a/rggen_adapter_common.v
++++ b/rggen_adapter_common.v
+@@ -33,7 +33,7 @@
+   input   [2*REGISTERS-1:0]         i_register_status,
+   input   [BUS_WIDTH*REGISTERS-1:0] i_register_read_data
+ );
+-  localparam  RESPONSE_WIDTH  = 1 + 1 + BUS_WIDTH + ((ERROR_STATUS) ? 1 : 0);
++  localparam  RESPONSE_WIDTH  = 1 + 1 + BUS_WIDTH + ((ERROR_STATUS) ? 2 : 0);
+ 
+   genvar                                i;
+   reg                                   r_busy;

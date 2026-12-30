@@ -1,0 +1,12 @@
+--- a/rtl/ddr3_controller.v
++++ b/rtl/ddr3_controller.v
+@@ -2310,6 +2310,9 @@ module ddr3_controller #(
+             
+             // abort any outgoing ack when cyc is low
+             if(!i_wb_cyc && final_calibration_done) begin
++                // no read is left in the pipe, so the writing and the reading side must restart at the same o_wb_data_q
++                index_read_pipe <= 0;
++                index_wb_data <= 0;
+                 for(index = 0; index < MAX_ADDED_READ_ACK_DELAY; index = index + 1) begin
+                     o_wb_ack_read_q[index] <= 0;
+                 end

@@ -1,0 +1,28 @@
+--- a/hw/vendor/xheep/dma/rtl/dma_units/dma_write_unit.sv
++++ b/hw/vendor/xheep/dma/rtl/dma_units/dma_write_unit.sv
+@@ -170,21 +170,21 @@ module dma_write_unit
+       DMA_DATA_TYPE_WORD: byte_enable_out = 4'b1111;  // Writing a word (32 bits)
+ 
+       DMA_DATA_TYPE_HALF_WORD: begin  // Writing a half-word (16 bits)
+-        case (write_ptr_reg[1])
++        case (write_address[1])
+           1'b0: byte_enable_out = 4'b0011;
+           1'b1: byte_enable_out = 4'b1100;
+         endcase
+-        ;  // case(write_ptr_reg[1:0])
++        ;  // case(write_address[1:0])
+       end
+ 
+       DMA_DATA_TYPE_BYTE, DMA_DATA_TYPE_BYTE_: begin  // Writing a byte (8 bits)
+-        case (write_ptr_reg[1:0])
++        case (write_address[1:0])
+           2'b00: byte_enable_out = 4'b0001;
+           2'b01: byte_enable_out = 4'b0010;
+           2'b10: byte_enable_out = 4'b0100;
+           2'b11: byte_enable_out = 4'b1000;
+         endcase
+-        ;  // case(write_ptr_reg[1:0])
++        ;  // case(write_address[1:0])
+       end
+     endcase
+     ;  // case (dst_data_type)

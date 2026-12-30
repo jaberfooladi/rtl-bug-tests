@@ -1,0 +1,38 @@
+# Runs every test on a fresh machine. The result of each one stands in the summary of the run.
+name: tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.test }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {test: wb2axip-85, apt: iverilog}
+          - {test: neorv32-1741, apt: ghdl}
+          - {test: litex-2882}
+          - {test: open-logic-444, apt: ghdl, pip: requirements.txt}
+          - {test: x-heep-1073, apt: verilator}
+          - {test: uberddr3-52, apt: iverilog}
+          - {test: obi-54, apt: verilator}
+          - {test: rggen-verilog-rtl-11, apt: iverilog}
+          - {test: openroad-flow-scripts-5065, pip: requirements.txt}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the simulator
+        if: matrix.apt
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.apt }}
+      - name: Install the Python packages
+        if: matrix.pip
+        run: python3 -m venv ~/venv && ~/venv/bin/pip install -r ${{ matrix.pip }} && echo ~/venv/bin >> "$GITHUB_PATH"
+      - name: Run the test
+        shell: bash
+        run: |
+          status=0
+          ./run.sh ${{ matrix.test }} > result.txt || status=$?
+          cat result.txt
+          { echo '```'; cat result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status

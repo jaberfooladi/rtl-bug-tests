@@ -1,0 +1,96 @@
+diff --git a/tools/AutoTuner/src/autotuner/utils.py b/tools/AutoTuner/src/autotuner/utils.py
+index abbd900..ea94227 100644
+--- a/tools/AutoTuner/src/autotuner/utils.py
++++ b/tools/AutoTuner/src/autotuner/utils.py
+@@ -457,14 +457,17 @@ def read_metrics(file_name, stop_stage):
+ 
+ def read_config(file_name, mode, algorithm):
+     """
+-    Please consider inclusive, exclusive
+-    Most type uses [min, max)
+-    But, Quantization makes the upper bound inclusive.
+-    e.g., qrandint and qlograndint uses [min, max]
+-    step value is used for quantized type (e.g., quniform). Otherwise, write 0.
++    Both ends of "minmax" belong to the range, for every algorithm.
++    "step" is the distance between two values. Write 0 for a continuous float.
+     When min==max, it means the constant value
+     """
+ 
++    def stepped_values(this):
++        """All values of a range with a step, both ends included."""
++        min_, max_ = this["minmax"]
++        count = int((max_ - min_) / this["step"] + 1e-6)
++        return [min_ + i * this["step"] for i in range(count + 1)]
++
+     def read(path):
+         # if file path does not exist, return empty string
+         print(os.path.abspath(path))
+@@ -518,16 +521,13 @@ def read_config(file_name, mode, algorithm):
+                 return tune.choice([min_, max_])
+             if this["type"] == "int":
+                 if this["step"] == 1:
+-                    return tune.randint(min_, max_)
+-                return tune.choice(
+-                    np.ndarray.tolist(np.arange(min_, max_, this["step"]))
+-                )
++                    # The upper bound of randint is exclusive.
++                    return tune.randint(min_, max_ + 1)
++                return tune.choice(stepped_values(this))
+             if this["type"] == "float":
+                 if this["step"] == 0:
+                     return tune.uniform(min_, max_)
+-                return tune.choice(
+-                    np.ndarray.tolist(np.arange(min_, max_, this["step"]))
+-                )
++                return tune.choice(stepped_values(this))
+         if this["type"] == "string":
+             return tune.choice(this["values"])
+         return None
+@@ -544,26 +544,20 @@ def read_config(file_name, mode, algorithm):
+             if min_ == max_:
+                 dict_["type"] = "fixed"
+                 dict_["value"] = min_
+-            elif this["type"] == "int":
+-                if this["step"] == 1:
+-                    dict_["type"] = "range"
+-                    dict_["bounds"] = [min_, max_]
+-                    dict_["value_type"] = "int"
++            elif this["step"] == (1 if this["type"] == "int" else 0):
++                dict_["type"] = "range"
++                dict_["bounds"] = [min_, max_]
++                dict_["value_type"] = this["type"]
++            else:
++                values = stepped_values(this)
++                if len(values) == 1:
++                    # Ax asks for at least two values in a choice.
++                    dict_["type"] = "fixed"
++                    dict_["value"] = values[0]
+                 else:
+                     dict_["type"] = "choice"
+-                    dict_["values"] = tune.randint(min_, max_, this["step"])
+-                    dict_["value_type"] = "int"
+-            elif this["type"] == "float":
+-                if this["step"] == 1:
+-                    dict_["type"] = "choice"
+-                    dict_["values"] = tune.choice(
+-                        np.ndarray.tolist(np.arange(min_, max_, this["step"]))
+-                    )
+-                    dict_["value_type"] = "float"
+-                else:
+-                    dict_["type"] = "range"
+-                    dict_["bounds"] = [min_, max_]
+-                    dict_["value_type"] = "float"
++                    dict_["values"] = values
++                    dict_["value_type"] = this["type"]
+             return dict_
+         if "values" in this:
+             dict_["type"] = "choice"
+@@ -587,7 +581,7 @@ def read_config(file_name, mode, algorithm):
+             if min_ == max_:
+                 return tune.choice([min_, max_])
+             if this["type"] == "int":
+-                return tune.randint(min_, max_)
++                return tune.randint(min_, max_ + 1)
+             if this["type"] == "float":
+                 return tune.uniform(min_, max_)
+         if "values" in this:

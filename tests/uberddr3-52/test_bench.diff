@@ -1,0 +1,19 @@
+--- a/testbench/ddr3_dimm_micron_sim.sv
++++ b/testbench/ddr3_dimm_micron_sim.sv
+@@ -429,6 +429,16 @@ ddr3_top #(
+         self_refresh();
+             
+         //Read sequentially
++        // but first one read that is cancelled: CYC goes low for one clock, 6 clocks after the request was taken
++        repeat (20) @(posedge i_controller_clk);
++        i_wb_stb <= 1; i_wb_we <= 0; i_aux <= 0;
++        @(posedge i_controller_clk);
++        while (o_wb_stall) @(posedge i_controller_clk);
++        i_wb_stb <= 0;
++        repeat (6) @(posedge i_controller_clk);
++        i_wb_cyc <= 0;
++        @(posedge i_controller_clk);
++        i_wb_cyc <= 1;
+         address <= start_address;
+         #1; //just to make sure the non-blocking are assignments are all over
+         while(address < start_address + MAX_READS*($bits(ddr3_top.i_wb_data)/32)) begin
