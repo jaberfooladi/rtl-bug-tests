@@ -21,6 +21,7 @@ jobs:
           - {test: rggen-verilog-rtl-11, apt: iverilog}
           - {test: taxi-68, suite: '2026-12-29'}
           - {test: openroad-flow-scripts-5065, pip: requirements.txt}
+          - {test: verilator-9737}
     steps:
       - uses: actions/checkout@v7
       - name: Install the simulator

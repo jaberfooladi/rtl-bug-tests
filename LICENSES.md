@@ -15,6 +15,7 @@ quotes a few of their lines, so it is under the licence of these files:
 | rggen-verilog-rtl-11 | [rggen/rggen-verilog-rtl](https://github.com/rggen/rggen-verilog-rtl) | Taichi Ishitani | MIT |
 | taxi-68 | [fpganinja/taxi](https://github.com/fpganinja/taxi) | FPGA Ninja, LLC | CERN-OHL-S-2.0 |
 | openroad-flow-scripts-5065 | [OpenROAD-flow-scripts](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts) | The Regents of the University of California | BSD-3-Clause |
+| verilator-9737 | [verilator/verilator](https://github.com/verilator/verilator) | Wilson Snyder and contributors | LGPL-3.0-only or Artistic-2.0 |
 
 `tests/x-heep-1073/generated` holds two files that the generators of x-heep write for its default configuration, unchanged: `dma_reg_pkg.sv` and
 `dma_reg_top.sv` (lowRISC contributors, Apache-2.0).

@@ -1,0 +1,10 @@
+--- a/include/verilated.cpp
++++ b/include/verilated.cpp
+@@ -1118,6 +1118,7 @@
+             pctit = pos;
+             inPct = true;
+             widthSet = false;
++            left = false;
+             width = 0;
+         } else if (!inPct) {  // Normal text
+             // Fast-forward to next escape and add to output

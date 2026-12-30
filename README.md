@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/jaberfooladi/rtl-bug-tests/actions/workflows/tests.yml/badge.svg)](https://github.com/jaberfooladi/rtl-bug-tests/actions/workflows/tests.yml)
 
-Each folder in `tests/` belongs to one report that I sent to an open project: nine hardware designs and one tool. It holds a small test that shows
+Each folder in `tests/` belongs to one report that I sent to an open project: nine hardware designs and two tools. It holds a small test that shows
 the error and the change that I proposed. One command fetches the projects from GitHub at the commit of the report, runs every test, makes the change
 and runs it again:
 
@@ -26,6 +26,7 @@ It takes about five minutes, installs nothing and works in a temporary folder. `
 | [rggen-verilog-rtl 11](https://github.com/rggen/rggen-verilog-rtl/issues/11) | Register generator: the error status of an external register does not reach the bus | [0 of 4 errors arrive](tests/rggen-verilog-rtl-11) | 4 of 4 | ![state of the report](https://img.shields.io/github/issues/detail/state/rggen/rggen-verilog-rtl/11?label=report) |
 | [taxi 68](https://github.com/fpganinja/taxi/issues/68) | APB interconnects: a peripheral that holds PREADY high never gets its access phase, so writes are lost without an error | [16 of 32 writes lost](tests/taxi-68) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/fpganinja/taxi/68?label=report) |
 | [OpenROAD-flow-scripts 5065](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/issues/5065) | AutoTuner of the chip design flow: the upper end of a range is never tried, and two searches stop | [12 of 15 ranges wrong](tests/openroad-flow-scripts-5065) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/The-OpenROAD-Project/OpenROAD-flow-scripts/5065?label=report) |
+| [Verilator 9737](https://github.com/verilator/verilator/issues/9737) | Simulator, `$display`: a left-justified column changes all columns after it | [3 of 4 columns wrong](tests/verilator-9737) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/verilator/verilator/9737?label=report) |
 
 Other developers have confirmed two of the errors. For wb2axip, another user of the library found
 [the same cause and the same line](https://github.com/ZipCPU/wb2axip/issues/88) independently. For LiteX, another developer opened
@@ -41,6 +42,7 @@ and [it is open](https://github.com/open-logic/open-logic/pull/445).
 | [Icarus Verilog](https://github.com/steveicarus/iverilog) | wb2axip, UberDDR3, rggen-verilog-rtl |
 | [Verilator](https://github.com/verilator/verilator), 5.020 or newer | obi, x-heep; taxi needs 5.032 or newer |
 | [GHDL](https://github.com/ghdl/ghdl) | neorv32, open-logic |
+| A C++ compiler | Verilator, whose runtime library is compiled from its sources |
 | Python 3 | LiteX; with the packages of `requirements.txt` also open-logic and OpenROAD-flow-scripts |
 
 On Ubuntu 24.04, `apt install git iverilog verilator ghdl python3-venv` is enough for all tests but taxi. The
