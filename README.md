@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/jaberfooladi/rtl-bug-tests/actions/workflows/tests.yml/badge.svg)](https://github.com/jaberfooladi/rtl-bug-tests/actions/workflows/tests.yml)
 
-Each folder in `tests/` belongs to one report that I sent to an open project: twelve reports to nine hardware designs and two tools. It holds a small test that shows
+Each folder in `tests/` belongs to one report that I sent to an open project: thirteen reports to nine hardware designs and two tools. It holds a small test that shows
 the error and the change that I proposed. One command fetches the projects from GitHub at the commit of the report, runs every test, makes the change
 and runs it again:
 
@@ -17,6 +17,7 @@ It takes about five minutes, installs nothing and works in a temporary folder. `
 | Report | What goes wrong | The test, as it is | With the change | State |
 |---|---|---|---|---|
 | [wb2axip 85](https://github.com/ZipCPU/wb2axip/issues/85) | AXI to Wishbone bridge: read bursts return words from the wrong addresses when the master is slow | [66 of 128 beats wrong](tests/wb2axip-85) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/ZipCPU/wb2axip/85?label=report) |
+| [wb2axip 90](https://github.com/ZipCPU/wb2axip/issues/90) | Bridge from a wide to a narrow Wishbone bus: words are lost, but acknowledged, once 32 requests are open | [59 of 160 words lost or wrong](tests/wb2axip-90) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/ZipCPU/wb2axip/90?label=report) |
 | [neorv32 1741](https://github.com/stnolting/neorv32/issues/1741) | RISC-V processor, DMA: a transfer starts before its configuration word is there and overwrites other memory | [9 of 24 transfer lengths go wrong](tests/neorv32-1741) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/stnolting/neorv32/1741?label=report) |
 | [LiteX 2882](https://github.com/enjoy-digital/litex/issues/2882) | AXI down converter: write data that come with or before their address are lost or land in a wrong word | [4 of 4 cases wrong](tests/litex-2882) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/enjoy-digital/litex/2882?label=report) |
 | [LiteX 2888](https://github.com/enjoy-digital/litex/issues/2888) | AXI down converter: a FIXED or long burst, requested while an earlier one is still open, hangs the master or mixes up the answers | [6 of 6 cases wrong](tests/litex-2888) | 0, on top of [2883](https://github.com/enjoy-digital/litex/pull/2883) | ![state of the report](https://img.shields.io/github/issues/detail/state/enjoy-digital/litex/2888?label=report) |
@@ -35,7 +36,7 @@ Three of the errors have been confirmed by the maintainers themselves, and two o
 [agrees](https://github.com/stnolting/neorv32/issues/1741#issuecomment-8227651870) and asked for a pull request, which
 [is open](https://github.com/stnolting/neorv32/pull/1756).
 
-Other developers have confirmed two more. For wb2axip, another user of the library found
+Other developers have confirmed two more. For wb2axip 85, another user of the library found
 [the same cause and the same line](https://github.com/ZipCPU/wb2axip/issues/88) independently. For LiteX 2882, another developer opened
 [a pull request with the repair](https://github.com/enjoy-digital/litex/pull/2883). The maintainer of open-logic asked for a pull request with a test,
 and [it is open](https://github.com/open-logic/open-logic/pull/445).

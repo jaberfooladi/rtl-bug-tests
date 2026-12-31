@@ -1,0 +1,29 @@
+--- a/rtl/wbdown.v
++++ b/rtl/wbdown.v
+@@ -663,7 +663,7 @@
+ 			if (!i_wstb)
+ 				s_last <= 1'b1;
+ 			// }}}
+-		end else if (!o_sstb || !i_sstall)
++		end else if (!r_stb || (o_sstb && !i_sstall))
+ 		begin
+ 			// {{{
+ 			if (OPT_LITTLE_ENDIAN)
+@@ -691,7 +691,7 @@
+ 			r_addr <= { i_waddr, {(WBLSB){1'b0}} };
+ 			if (OPT_LOWPOWER && !i_wstb)
+ 				r_addr <= 0;
+-		end else if ((!r_stb && r_first) || (r_stb && !i_sstall))
++		end else if ((!r_stb && r_first) || (o_sstb && !i_sstall))
+ 			r_addr[WBLSB-1:0] <= r_addr[WBLSB-1:0] + r_shift;
+ 		// }}}
+ 
+@@ -733,7 +733,7 @@
+ 			if (OPT_LOWPOWER && !i_wstb)
+ 				{ r_shift, s_data } <= 0;
+ 			// }}}
+-		end else if (!o_sstb || !i_sstall)	// && !s_last
++		end else if (!r_stb || (o_sstb && !i_sstall))	// && !s_last
+ 		begin
+ 			// {{{
+ 			r_shift <= 1;

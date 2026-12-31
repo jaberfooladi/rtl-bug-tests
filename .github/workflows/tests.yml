@@ -12,6 +12,7 @@ jobs:
       matrix:
         include:
           - {test: wb2axip-85, apt: iverilog}
+          - {test: wb2axip-90, apt: iverilog}
           - {test: neorv32-1741, apt: ghdl}
           - {test: litex-2882}
           - {test: litex-2888}

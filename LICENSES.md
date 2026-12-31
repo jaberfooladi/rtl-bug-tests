@@ -6,6 +6,7 @@ quotes a few of their lines, so it is under the licence of these files:
 | Folder | Project | Copyright | Licence |
 |---|---|---|---|
 | wb2axip-85 | [ZipCPU/wb2axip](https://github.com/ZipCPU/wb2axip) | Gisselquist Technology, LLC | Apache-2.0 |
+| wb2axip-90 | [ZipCPU/wb2axip](https://github.com/ZipCPU/wb2axip) | Gisselquist Technology, LLC | Apache-2.0 |
 | neorv32-1741 | [stnolting/neorv32](https://github.com/stnolting/neorv32) | NEORV32 contributors, Stephan Nolting | BSD-3-Clause |
 | litex-2882 | [enjoy-digital/litex](https://github.com/enjoy-digital/litex) | Florent Kermarrec, Antmicro | BSD-2-Clause |
 | litex-2888 | [enjoy-digital/litex](https://github.com/enjoy-digital/litex) | Florent Kermarrec, Antmicro | BSD-2-Clause |
