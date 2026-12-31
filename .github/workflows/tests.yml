@@ -14,6 +14,7 @@ jobs:
           - {test: wb2axip-85, apt: iverilog}
           - {test: neorv32-1741, apt: ghdl}
           - {test: litex-2882}
+          - {test: litex-2888}
           - {test: open-logic-444, apt: ghdl, pip: requirements.txt}
           - {test: x-heep-1073, apt: verilator}
           - {test: uberddr3-52, apt: iverilog}

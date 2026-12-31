@@ -1,0 +1,152 @@
+--- a/litex/soc/interconnect/axi/axi_full.py
++++ b/litex/soc/interconnect/axi/axi_full.py
+@@ -840,8 +840,9 @@
+                 axi_to.aw.user.eq(axi_from.aw.user),
+                 axi_from.aw.ready.eq(axi_to.aw.ready & aw_available),
+             ).Else(
+-                # Slow path: capture wide AW and switch to FIXED handling.
+-                axi_from.aw.ready.eq(aw_available),
++                # Slow path: capture wide AW and switch to FIXED handling. The FSM takes all
++                # responses and overrides w.last: the earlier writes have to be completed first.
++                axi_from.aw.ready.eq(aw_drained),
+                 If(axi_from.aw.valid & axi_from.aw.ready,
+                     NextValue(cap_aw_addr,   axi_from.aw.addr),
+                     NextValue(cap_aw_len,    axi_from.aw.len),
+@@ -876,7 +877,6 @@
+             axi_to.aw.cache.eq(cap_aw_cache),
+             axi_to.aw.qos.eq(cap_aw_qos),
+             axi_to.aw.region.eq(cap_aw_region),
+-            # Drive b.ready so the previous burst's response is drained while we (re-)emit AW.
+             If(axi_to.aw.ready,
+                 NextState("FIXED-WAIT-B"),
+             )
+@@ -1079,7 +1079,8 @@
+                 axi_to.ar.user.eq(axi_from.ar.user),
+                 axi_from.ar.ready.eq(axi_to.ar.ready & ar_available),
+             ).Else(
+-                axi_from.ar.ready.eq(ar_available),
++                # Slow path: the FSM overrides r.last: the earlier reads have to be completed first.
++                axi_from.ar.ready.eq(ar_drained),
+                 If(axi_from.ar.valid & axi_from.ar.ready,
+                     NextValue(cap_ar_addr,   axi_from.ar.addr),
+                     NextValue(cap_ar_len,    axi_from.ar.len),
+--- a/test/interconnect/test_axi.py
++++ b/test/interconnect/test_axi.py
+@@ -1224,6 +1224,117 @@
+             0x3333000000000000,
+         ])
+ 
++    def test_axi_down_converter_slow_path_outstanding(self):
++        # FIXED and long INCR bursts (slow path) can be requested while earlier bursts are still open,
++        # and their write datas can come with the command: every burst must get its own response,
++        # w.last and r.last.
++        bursts = [
++            # Addr, Beats, Type, ID.
++            (0x0100,   4, BURST_INCR,  1),
++            (0x0200,   2, BURST_FIXED, 2),
++            (0x0300,   4, BURST_INCR,  3),
++            (0x1000, 130, BURST_INCR,  4),
++            (0x2000,   1, BURST_INCR,  5),
++        ]
++        aw_log, w_log, b_log, ar_log, r_log = [], [], [], [], []
++
++        @passive
++        def monitor(dut):
++            wide, narrow = dut.axi_wide, dut.axi_narrow
++            while True:
++                if (yield narrow.aw.valid) and (yield narrow.aw.ready):
++                    aw_log.append(((yield narrow.aw.len) + 1, (yield narrow.aw.id)))
++                if (yield narrow.w.valid) and (yield narrow.w.ready):
++                    w_log.append((yield narrow.w.last))
++                if (yield wide.b.valid) and (yield wide.b.ready):
++                    b_log.append((yield wide.b.id))
++                if (yield narrow.ar.valid) and (yield narrow.ar.ready):
++                    ar_log.append(((yield narrow.ar.addr), (yield narrow.ar.len) + 1, (yield narrow.ar.id)))
++                if (yield wide.r.valid) and (yield wide.r.ready):
++                    r_log.append(((yield wide.r.id), (yield wide.r.data), (yield wide.r.last)))
++                yield
++
++        @passive
++        def b_responder(dut):
++            # Commands and datas are accepted independently, the responses come in order.
++            narrow = dut.axi_narrow
++            yield narrow.aw.ready.eq(1)
++            yield narrow.w.ready.eq(1)
++            n, beats = 0, 0
++            while True:
++                if len(aw_log) > n and len(w_log) >= beats + aw_log[n][0]:
++                    beats += aw_log[n][0]
++                    yield narrow.b.valid.eq(1)
++                    yield narrow.b.id.eq(aw_log[n][1])
++                    yield
++                    while (yield narrow.b.ready) == 0:
++                        yield
++                    yield narrow.b.valid.eq(0)
++                    n += 1
++                yield
++
++        @passive
++        def r_responder(dut):
++            # Every word returns its own address.
++            narrow = dut.axi_narrow
++            yield narrow.ar.ready.eq(1)
++            n = 0
++            while True:
++                if len(ar_log) > n:
++                    addr, length, id = ar_log[n]
++                    for i in range(length):
++                        yield narrow.r.valid.eq(1)
++                        yield narrow.r.data.eq(addr + 4*i)
++                        yield narrow.r.id.eq(id)
++                        yield narrow.r.last.eq(int(i == length - 1))
++                        yield
++                        while (yield narrow.r.ready) == 0:
++                            yield
++                    yield narrow.r.valid.eq(0)
++                    n += 1
++                yield
++
++        @passive
++        def aw_gen(dut):
++            yield dut.axi_wide.b.ready.eq(1)
++            for addr, length, burst_type, id in bursts:
++                yield from axi_aw_send(dut.axi_wide, addr, length - 1, burst_type, size=3, id=id)
++            while True:
++                yield
++
++        @passive
++        def w_gen(dut):
++            for _, length, _, _ in bursts:
++                for i in range(length):
++                    yield from axi_w_send(dut.axi_wide, i, last=(i == length - 1))
++            while True:
++                yield
++
++        @passive
++        def ar_gen(dut):
++            yield dut.axi_wide.r.ready.eq(1)
++            for addr, length, burst_type, id in bursts:
++                yield from axi_ar_send(dut.axi_wide, addr, length - 1, burst_type, size=3, id=id)
++            while True:
++                yield
++
++        def cycles(dut):
++            for _ in range(4000):
++                yield
++
++        r_expected = []
++        for addr, length, burst_type, id in bursts:
++            for i in range(length):
++                beat = addr + (8*i if burst_type == BURST_INCR else 0)
++                r_expected.append((id, ((beat + 4) << 32) | beat, int(i == length - 1)))
++
++        dut = self._DownConvRawDUT()
++        run_simulation(dut, [cycles(dut), monitor(dut), b_responder(dut), r_responder(dut),
++            aw_gen(dut), w_gen(dut), ar_gen(dut)])
++        self.assertEqual(b_log, [id for _, _, _, id in bursts])
++        self.assertEqual(w_log, [int(i == length - 1) for length, _ in aw_log for i in range(length)])
++        self.assertEqual(r_log, r_expected)
++
+     def test_axi_down_converter_request_limit(self):
+         accepted = {"aw": 0, "ar": 0}
+ 

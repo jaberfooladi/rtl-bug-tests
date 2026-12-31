@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/jaberfooladi/rtl-bug-tests/actions/workflows/tests.yml/badge.svg)](https://github.com/jaberfooladi/rtl-bug-tests/actions/workflows/tests.yml)
 
-Each folder in `tests/` belongs to one report that I sent to an open project: nine hardware designs and two tools. It holds a small test that shows
+Each folder in `tests/` belongs to one report that I sent to an open project: twelve reports to nine hardware designs and two tools. It holds a small test that shows
 the error and the change that I proposed. One command fetches the projects from GitHub at the commit of the report, runs every test, makes the change
 and runs it again:
 
@@ -19,6 +19,7 @@ It takes about five minutes, installs nothing and works in a temporary folder. `
 | [wb2axip 85](https://github.com/ZipCPU/wb2axip/issues/85) | AXI to Wishbone bridge: read bursts return words from the wrong addresses when the master is slow | [66 of 128 beats wrong](tests/wb2axip-85) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/ZipCPU/wb2axip/85?label=report) |
 | [neorv32 1741](https://github.com/stnolting/neorv32/issues/1741) | RISC-V processor, DMA: a transfer starts before its configuration word is there and overwrites other memory | [9 of 24 transfer lengths go wrong](tests/neorv32-1741) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/stnolting/neorv32/1741?label=report) |
 | [LiteX 2882](https://github.com/enjoy-digital/litex/issues/2882) | AXI down converter: write data that come with or before their address are lost or land in a wrong word | [4 of 4 cases wrong](tests/litex-2882) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/enjoy-digital/litex/2882?label=report) |
+| [LiteX 2888](https://github.com/enjoy-digital/litex/issues/2888) | AXI down converter: a FIXED or long burst, requested while an earlier one is still open, hangs the master or mixes up the answers | [6 of 6 cases wrong](tests/litex-2888) | 0, on top of [2883](https://github.com/enjoy-digital/litex/pull/2883) | ![state of the report](https://img.shields.io/github/issues/detail/state/enjoy-digital/litex/2888?label=report) |
 | [open-logic 444](https://github.com/open-logic/open-logic/issues/444) | SPI slave: a word offered between two bursts is lost | [3 of 16 configurations fail](tests/open-logic-444) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/open-logic/open-logic/444?label=report) [![state of the pull request](https://img.shields.io/github/pulls/detail/state/open-logic/open-logic/445?label=pull%20request)](https://github.com/open-logic/open-logic/pull/445) |
 | [x-heep 1073](https://github.com/x-heep/x-heep/issues/1073) | RISC-V microcontroller, DMA in address mode: bytes and half-words land in the wrong byte of the word | [3 of 3 cases wrong](tests/x-heep-1073) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/x-heep/x-heep/1073?label=report) |
 | [UberDDR3 52](https://github.com/AngeloJacobo/UberDDR3/issues/52) | DDR3 controller: after one cancelled request, every later read returns the word of the read before it | [4608 of 4608 reads wrong](tests/uberddr3-52) | 4, which the test bench spoils on purpose | ![state of the report](https://img.shields.io/github/issues/detail/state/AngeloJacobo/UberDDR3/52?label=report) |
@@ -28,13 +29,14 @@ It takes about five minutes, installs nothing and works in a temporary folder. `
 | [OpenROAD-flow-scripts 5065](https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts/issues/5065) | AutoTuner of the chip design flow: the upper end of a range is never tried, and two searches stop | [12 of 15 ranges wrong](tests/openroad-flow-scripts-5065) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/The-OpenROAD-Project/OpenROAD-flow-scripts/5065?label=report) |
 | [Verilator 9737](https://github.com/verilator/verilator/issues/9737) | Simulator, `$display`: a left-justified column changes all columns after it | [3 of 4 columns wrong](tests/verilator-9737) | 0 | ![state of the report](https://img.shields.io/github/issues/detail/state/verilator/verilator/9737?label=report) |
 
-Two of the errors have been confirmed by the maintainers themselves. Verilator was
-[repaired](https://github.com/verilator/verilator/commit/e4a89373ff1037ab77f79d983a684b050eca6863) three hours after the report, with the line proposed
-there. The maintainer of NEORV32 [agrees](https://github.com/stnolting/neorv32/issues/1741#issuecomment-8227651870)
-and has asked for a pull request.
+Three of the errors have been confirmed by the maintainers themselves, and two of them are repaired with the change proposed in the report: Verilator
+[three hours later](https://github.com/verilator/verilator/commit/e4a89373ff1037ab77f79d983a684b050eca6863), UberDDR3
+[within two days](https://github.com/AngeloJacobo/UberDDR3/commit/07a785744129bf80cc92fe5a7a93bcbffb21c785). The maintainer of NEORV32
+[agrees](https://github.com/stnolting/neorv32/issues/1741#issuecomment-8227651870) and asked for a pull request, which
+[is open](https://github.com/stnolting/neorv32/pull/1756).
 
 Other developers have confirmed two more. For wb2axip, another user of the library found
-[the same cause and the same line](https://github.com/ZipCPU/wb2axip/issues/88) independently. For LiteX, another developer opened
+[the same cause and the same line](https://github.com/ZipCPU/wb2axip/issues/88) independently. For LiteX 2882, another developer opened
 [a pull request with the repair](https://github.com/enjoy-digital/litex/pull/2883). The maintainer of open-logic asked for a pull request with a test,
 and [it is open](https://github.com/open-logic/open-logic/pull/445).
 
